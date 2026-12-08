@@ -91,8 +91,20 @@ public static class Localization
 
         { "ar.scan",            new[] { "Move your device slowly to scan the floor or a table", "Di chuyển máy từ từ để quét sàn hoặc mặt bàn" } },
         { "ar.found",           new[] { "Surface found!", "Đã tìm thấy mặt phẳng!" } },
-        { "ar.aim",             new[] { "Aim at the highlighted area and tap Play", "Ngắm vào vùng sáng rồi bấm Play" } },
+        { "ar.place",           new[] { "Place board", "Đặt bàn" } },
+        { "ar.aim",             new[] { "Aim the middle of the screen at the highlighted surface", "Hướng tâm màn hình vào mặt phẳng được tô sáng" } },
+        { "ar.ready",           new[] { "Surface ready. Tap Place board", "Đã ngắm đúng. Bấm Đặt bàn" } },
+        { "ar.editor",          new[] { "Press P or tap Place board to preview in Unity", "Nhấn P hoặc Đặt bàn để thử trong Unity" } },
+        { "ar.initializing",    new[] { "Starting AR… Allow camera access if asked", "Đang mở AR… Hãy cấp quyền camera nếu được hỏi" } },
+        { "ar.unsupported",     new[] { "AR is unavailable. Return Home to play in 2D", "Máy không hỗ trợ AR. Về trang chủ để chơi 2D" } },
+        { "ar.install",         new[] { "Install or update the device's AR services", "Hãy cài hoặc cập nhật Google Play Services for AR" } },
+        { "ar.installing",      new[] { "Installing AR services…", "Đang cài dịch vụ AR…" } },
+        { "ar.light",           new[] { "More light is needed. Move to a brighter surface", "Thiếu sáng. Hãy chọn mặt phẳng sáng hơn" } },
+        { "ar.texture",         new[] { "Aim at a surface with visible patterns or edges", "Hướng máy vào bề mặt có họa tiết hoặc đường nét" } },
+        { "ar.slow",            new[] { "Move your device more slowly", "Hãy di chuyển điện thoại chậm hơn" } },
+        { "ar.camera",          new[] { "Check camera permission and close other camera apps", "Kiểm tra quyền camera và đóng ứng dụng khác đang dùng camera" } },
         { "ar.placed",          new[] { "Board placed!", "Đã đặt bàn chơi!" } },
+        { "hud.risk",           new[] { "AI board risk: {0}%", "AI · Rủi ro: {0}%" } },
     };
 
     public static event Action Changed;

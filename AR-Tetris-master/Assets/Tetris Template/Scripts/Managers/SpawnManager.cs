@@ -58,6 +58,7 @@ public class SpawnManager : MonoBehaviour
             isFirst = false;
         }
 
+        Managers.UI.inGameUI.UpdateBoardRisk();
         SpawnShape(i);
         showNext();
         canHold = true;

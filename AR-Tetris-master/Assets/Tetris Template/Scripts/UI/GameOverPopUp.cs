@@ -10,6 +10,8 @@ public class GameOverPopUp : MonoBehaviour {
     public LocalizedText title;
     public LocalizedText caption;
 
+    private CloudLeaderboard leaderboard;
+
     void OnEnable()
     {
         GameManager.difficultyTemp = GameManager.difficulty;
@@ -24,6 +26,9 @@ public class GameOverPopUp : MonoBehaviour {
         gameOverScore.text = finished
             ? GameModes.FormatTime(GameModes.LastRunTime)
             : Managers.Score.currentScore.ToString();
+        if (leaderboard == null)
+            leaderboard = gameObject.AddComponent<CloudLeaderboard>();
+        leaderboard.SetRun(gameOverScore.font, GameModes.Current, GameManager.difficulty, Managers.Score.currentScore);
         Managers.Score.ResetCurrentScore();
         SpawnManager.ResetForNewGame();
         //Managers.UI.panel.SetActive(true);

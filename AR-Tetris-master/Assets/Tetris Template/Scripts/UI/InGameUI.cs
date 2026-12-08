@@ -28,9 +28,42 @@ public class InGameUI : MonoBehaviour
     private int shownScore;
     private int targetScore;
     private float bumpTime = -1f;
+    private TMP_Text boardRisk;
+    private BoardRiskModel riskModel;
 
     // How far the HUD is currently slid away from its resting place.
     public float HudOffsetY => hud != null ? hud.anchoredPosition.y : 0f;
+
+    // The logical grid is shared with AR, regardless of the XR origin's pose or scale.
+    public void UpdateBoardRisk()
+    {
+        if (GameModes.Current != GameMode.Classic ||
+            GameManager.difficulty == Difficulty.Hard || hud == null)
+            return;
+        riskModel ??= BoardRiskModel.Load();
+        if (riskModel == null)
+            return;
+        if (boardRisk == null)
+        {
+            var display = new GameObject("AI board risk", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var rect = (RectTransform)display.transform;
+            rect.SetParent(hud, false);
+            rect.anchorMin = new Vector2(.18f, 0f);
+            rect.anchorMax = new Vector2(.82f, 0f);
+            rect.anchoredPosition = new Vector2(0f, -25f);
+            rect.sizeDelta = new Vector2(0f, 62f);
+            boardRisk = display.GetComponent<TMP_Text>();
+            boardRisk.font = score.font;
+            boardRisk.fontSize = 37f;
+            boardRisk.alignment = TextAlignmentOptions.Center;
+            boardRisk.raycastTarget = false;
+            boardRisk.outlineWidth = .24f;
+            boardRisk.outlineColor = Color.black;
+        }
+        float risk = riskModel.Predict(Managers.Grid.gameGridcol);
+        boardRisk.text = string.Format(Localization.Get("hud.risk"), Mathf.RoundToInt(risk * 100f));
+        boardRisk.color = risk >= .5f ? new Color32(255, 175, 88, 255) : new Color32(160, 247, 255, 255);
+    }
 
     public void UpdateScoreUI()
     {
@@ -56,6 +89,9 @@ public class InGameUI : MonoBehaviour
     void Update()
     {
         GameMode mode = ShownMode;
+        if (boardRisk != null)
+            boardRisk.enabled = Managers.Game.isGameActive && mode == GameMode.Classic &&
+                                GameManager.difficulty != Difficulty.Hard;
         if (shownMode != mode)
         {
             shownMode = mode;

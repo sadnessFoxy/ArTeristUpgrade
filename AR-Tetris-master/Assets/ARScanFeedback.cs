@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 // Scanning guidance in AR, driving UI objects that live in the scene: a hint until a surface
 // is found, a "surface found" pop-up, a glow on each new plane and a confirmation on placement.
@@ -29,6 +30,8 @@ public class ARScanFeedback : MonoBehaviour
     private float toastAlpha;
     private bool surfaceFound;
     private bool boardPlaced;
+    private bool aimReady;
+    private string displayedHint;
 
     void OnEnable()
     {
@@ -58,9 +61,13 @@ public class ARScanFeedback : MonoBehaviour
         if (hintLabel == null || !hintLabel.gameObject.activeInHierarchy)
             return;
 
+        // Tracking reasons can change even while ARSession.state stays the same.
+        RefreshHint();
         // Gentle breathing while scanning, so the hint reads as "in progress".
-        hintLabel.alpha = surfaceFound ? 1f : 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 3f);
+        hintLabel.alpha = displayedHint == "ar.scan" ? 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * 3f) : 1f;
     }
+
+    public void SetAimReady(bool ready) => aimReady = ready;
 
     public void OnBoardPlaced()
     {
@@ -129,7 +136,36 @@ public class ARScanFeedback : MonoBehaviour
 
         if (hintPanel != null)
             hintPanel.SetActive(!boardPlaced);
-        hintLabel.text = Localization.Get(surfaceFound ? "ar.aim" : "ar.scan");
+        if (boardPlaced)
+            return;
+
+        displayedHint = HintKey();
+        string message = Localization.Get(displayedHint);
+        if (hintLabel.text != message)
+            hintLabel.text = message;
+    }
+
+    private string HintKey()
+    {
+        if (Application.isEditor && ARSession.state != ARSessionState.SessionTracking)
+            return "ar.editor";
+        bool hasSurface = planeManager != null && planeManager.trackables.count > 0;
+        return ARSession.state switch
+        {
+            ARSessionState.Unsupported => "ar.unsupported",
+            ARSessionState.NeedsInstall => "ar.install",
+            ARSessionState.Installing => "ar.installing",
+            ARSessionState.SessionTracking => aimReady ? "ar.ready" : hasSurface ? "ar.aim" : "ar.scan",
+            ARSessionState.SessionInitializing => ARSession.notTrackingReason switch
+            {
+                NotTrackingReason.InsufficientLight => "ar.light",
+                NotTrackingReason.InsufficientFeatures => "ar.texture",
+                NotTrackingReason.ExcessiveMotion => "ar.slow",
+                NotTrackingReason.CameraUnavailable => "ar.camera",
+                _ => "ar.initializing",
+            },
+            _ => "ar.initializing",
+        };
     }
 
     private void ShowToast(string message)

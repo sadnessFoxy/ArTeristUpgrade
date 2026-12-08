@@ -31,11 +31,13 @@ public class ARController : MonoBehaviour
 
     [Header("Placement")]
     [Tooltip("Real-world height of the board in metres.")]
-    public float boardHeightMeters = 0.7f;
+    [Min(0.1f)] public float boardHeightMeters = 0.7f;
 
     private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
     private Vector3 placementPoint;
     private bool isPlacementValid;
+
+    public bool BoardPlaced => ARObject != null;
 
     void Start()
     {
@@ -51,21 +53,23 @@ public class ARController : MonoBehaviour
 
     void Update()
     {
-        if (ARObject != null)
+        if (BoardPlaced)
             return;
 
         UpdatePlacementPose();
 
         // Editor shortcut: place the board without a tracked surface.
-        if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+        if (Application.isEditor && Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
             PlaceInFrontOfCamera();
     }
 
     public void OnClick_PlaceObject()
     {
-        if (ARObject != null)
+        if (BoardPlaced)
             return;
 
+        // Check again on click. Tracking can be lost between frames.
+        UpdatePlacementPose();
         if (isPlacementValid)
             PlaceBoard(placementPoint);
         else if (Application.isEditor)
@@ -75,7 +79,8 @@ public class ARController : MonoBehaviour
     private void UpdatePlacementPose()
     {
         Vector2 screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
-        isPlacementValid = ARRaycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon);
+        isPlacementValid = ARSession.state == ARSessionState.SessionTracking &&
+                           ARRaycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon);
 
         if (isPlacementValid)
         {
@@ -83,6 +88,8 @@ public class ARController : MonoBehaviour
             PlacementIndictor.transform.SetPositionAndRotation(placementPoint, Quaternion.LookRotation(FlatCameraForward()));
         }
         PlacementIndictor.SetActive(isPlacementValid);
+        if (feedback != null)
+            feedback.SetAimReady(isPlacementValid);
     }
 
     private void PlaceInFrontOfCamera()

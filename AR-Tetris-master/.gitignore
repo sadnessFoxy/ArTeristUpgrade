@@ -4,6 +4,9 @@
 [Bb]uild/
 [Bb]uilds/
 [Ll]ogs/
+[Uu]ser[Ss]ettings/
+.vscode/
+.DS_Store
 
 # Uncomment this line if you wish to ignore the asset store tools plugin
 # [Aa]ssets/AssetStoreTools*
@@ -20,6 +23,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -42,7 +46,26 @@ sysinfo.txt
 
 # Builds
 *.apk
+*.aab
 *.unitypackage
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Local settings and generated Python files
+.env
+.env.*
+!.env.example
+.railway/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Historical Java server and local database export. The demo uses cloud/.
+/MobileServer/
+/app.sql
+/FE-BE-D.md
 
 # Crashlytics generated file
 crashlytics-build.properties

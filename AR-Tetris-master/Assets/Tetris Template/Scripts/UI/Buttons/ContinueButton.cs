@@ -53,13 +53,15 @@ public class ContinueButton : MonoBehaviour
         StartWithDifficulty(Difficulty.Easy, GameMode.Puzzle);
     }
 
-    // AR: the first press places the board, the next one picks a mode (or resumes a paused game).
+    // AR: place the board and pick a difficulty in one flow, or resume a paused game.
     public void AROnClickContinueButton()
     {
-        if (AR.ARObject == null)
+        if (!AR.BoardPlaced)
         {
             AR.OnClick_PlaceObject();
-            return;
+            if (!AR.BoardPlaced)
+                return;
+            Managers.UI.MainMenuArrange();
         }
 
         if (Managers.Game.blockHolder.childCount == 0 && Managers.UI.popUps.difficultyPopUp != null)

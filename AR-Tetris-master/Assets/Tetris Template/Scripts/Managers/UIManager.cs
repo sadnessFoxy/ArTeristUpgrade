@@ -130,6 +130,10 @@ public class UIManager : MonoBehaviour
         SetActiveIfPresent(mainMenu.arcadeButton, lobbyStart);
         SetActiveIfPresent(mainMenu.arButton, lobbyStart);
         mainMenu.ShowPaused(inGame);
+        if (!lobbyStart && !inGame && mainMenu.playLabel != null &&
+            mainMenu.playButton != null && mainMenu.playButton.TryGetComponent(out ContinueButton play) &&
+            play.AR != null && !play.AR.BoardPlaced)
+            mainMenu.playLabel.SetKey("ar.place");
     }
 
     // Vertical part of the screen (viewport 0..1) left free for the board.
