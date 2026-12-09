@@ -10,7 +10,8 @@ public class GameOverPopUp : MonoBehaviour {
     public LocalizedText title;
     public LocalizedText caption;
 
-    private CloudLeaderboard leaderboard;
+    [Tooltip("Rank of this run on the online board.")]
+    public RankLine rankLine;
 
     void OnEnable()
     {
@@ -26,9 +27,8 @@ public class GameOverPopUp : MonoBehaviour {
         gameOverScore.text = finished
             ? GameModes.FormatTime(GameModes.LastRunTime)
             : Managers.Score.currentScore.ToString();
-        if (leaderboard == null)
-            leaderboard = gameObject.AddComponent<CloudLeaderboard>();
-        leaderboard.SetRun(gameOverScore.font, GameModes.Current, GameManager.difficulty, Managers.Score.currentScore);
+        if (rankLine != null)
+            rankLine.Show(CloudScores.BoardFor(GameModes.Current, GameManager.difficulty));
         Managers.Score.ResetCurrentScore();
         SpawnManager.ResetForNewGame();
         //Managers.UI.panel.SetActive(true);

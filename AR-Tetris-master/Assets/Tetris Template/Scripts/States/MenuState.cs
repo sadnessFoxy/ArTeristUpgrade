@@ -13,6 +13,7 @@ public class MenuState : _StatesBase {
         Managers.Cam.ZoomOut();
         Managers.UI.mainMenu.MainMenuStartAnimation();
         Managers.UI.MainMenuArrange();
+        CloudScores.Flush(); // scores queued while offline
     }
 
 	public override void OnDeactivate ()

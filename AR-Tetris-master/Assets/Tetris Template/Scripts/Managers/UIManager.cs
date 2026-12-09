@@ -92,13 +92,21 @@ public class UIManager : MonoBehaviour
     // The top-right button stays usable on the game over screen and opens Settings.
     public void OpenSettingsOverGameOver()
     {
+        OpenOverGameOver(popUps.settingsPopUp);
+    }
+
+    // Shows a popup in place of the game over card, which comes back when it closes.
+    public void OpenOverGameOver(GameObject popUp)
+    {
         GameObject gameOver = popUps.gameOverPopUp;
         suspendedGameOver = gameOver.GetComponent<CanvasGroup>();
         if (suspendedGameOver == null)
             suspendedGameOver = gameOver.AddComponent<CanvasGroup>();
 
         SetVisible(suspendedGameOver, false);
-        popUps.ActivateSettingsPopUp();
+        popUp.transform.parent.gameObject.SetActive(true);
+        popUp.SetActive(true);
+        activePopUp = popUp;
     }
 
     private void ResumeGameOver()

@@ -63,9 +63,6 @@ __pycache__/
 *.py[cod]
 
 # Historical Java server and local database export. The demo uses cloud/.
-/MobileServer/
-/app.sql
-/FE-BE-D.md
 
 # Crashlytics generated file
 crashlytics-build.properties
