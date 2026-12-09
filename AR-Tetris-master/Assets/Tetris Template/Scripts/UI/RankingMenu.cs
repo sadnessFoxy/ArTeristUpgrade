@@ -161,7 +161,8 @@ public class RankingMenu : MonoBehaviour
             bool shown = i < entries.Length;
             rows[i].root.SetActive(shown);
             if (shown)
-                Fill(rows[i], entries[i].rank.ToString(), entries[i].name, CloudScores.Format(board, entries[i].score), entries[i].me);
+                Fill(rows[i], entries[i].rank.ToString(), entries[i].me ? CloudScores.PlayerName : entries[i].name,
+                     CloudScores.Format(board, entries[i].score), entries[i].me);
         }
 
         // The player's own place: outside the list, or a better score not sent yet.
@@ -171,7 +172,7 @@ public class RankingMenu : MonoBehaviour
         if (pending)
             Fill(meRow, "...", CloudScores.PlayerName + " · " + Localization.Get("ranking.pending"), CloudScores.Format(board, waiting), true);
         else if (outside)
-            Fill(meRow, me.rank.ToString(), me.name, CloudScores.Format(board, me.score), true);
+            Fill(meRow, me.rank.ToString(), CloudScores.PlayerName, CloudScores.Format(board, me.score), true);
         meRow.root.SetActive(pending || outside);
         if (gap != null)
             gap.SetActive((pending || outside) && entries.Length > 0);

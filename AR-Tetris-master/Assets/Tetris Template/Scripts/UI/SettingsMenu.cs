@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 public class SettingsMenu : MonoBehaviour
@@ -14,11 +15,23 @@ public class SettingsMenu : MonoBehaviour
     public GameObject blocks2DIcon;
     public LocalizedText blocksLabel;
 
+    [Tooltip("Player name shown on the ranking; the row opens the name card.")]
+    public TMP_Text playerName;
+    public NameMenu nameMenu;
+
     void OnEnable()
     {
         RefreshSound();
         RefreshVibration();
         RefreshBlocks();
+        if (playerName != null)
+            playerName.text = CloudScores.PlayerName;
+    }
+
+    public void OpenNameMenu()
+    {
+        if (nameMenu != null)
+            nameMenu.Open();
     }
 
     // 3D rounded cubes or flat 2D tiles.

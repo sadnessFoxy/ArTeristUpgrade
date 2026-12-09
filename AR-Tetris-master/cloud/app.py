@@ -1,5 +1,7 @@
 import os
+import re
 import time
+import unicodedata
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal, Optional
@@ -20,6 +22,8 @@ PlayerId = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
 
 MIN_SPRINT_MS = 15_000          # 40 lines faster than this is not a real run
 SUBMITS_PER_MINUTE = 20         # per player, and 3x that per address
+NAME_CHECKS_PER_MINUTE = 60     # per address
+RENAMES_PER_MINUTE = 5          # per player
 
 
 def lower_is_better(board: str) -> bool:
@@ -43,13 +47,21 @@ async def lifespan(_app):
             )
         """)
         db.execute("""
+            CREATE TABLE IF NOT EXISTS players (
+                player_id varchar(32) PRIMARY KEY,
+                name text NOT NULL,
+                name_key text NOT NULL UNIQUE,
+                updated_at timestamptz NOT NULL DEFAULT now()
+            )
+        """)
+        db.execute("""
             CREATE INDEX IF NOT EXISTS leaderboard_rank
             ON leaderboard (board, score DESC, updated_at, player_id)
         """)
     yield
 
 
-app = FastAPI(title="AR Tetris Leaderboard", version="1.1", lifespan=lifespan)
+app = FastAPI(title="AR Tetris Leaderboard", version="1.2", lifespan=lifespan)
 
 
 class ScoreSubmission(BaseModel):
@@ -73,6 +85,68 @@ class Entry(BaseModel):
 class Leaderboard(BaseModel):
     entries: list[Entry]
     me: Optional[Entry] = None
+
+
+class NameChange(BaseModel):
+    player_id: PlayerId
+    name: Annotated[str, Field(max_length=64)]
+
+
+class NameCheck(BaseModel):
+    available: bool
+    reason: str = ""            # "", "length", "chars", "reserved", "taken"
+    name: str = ""
+
+
+# ---------- player names ----------
+
+NAME_MIN, NAME_MAX = 3, 16
+RESERVED = ("player", "admin", "artetris", "moderator", "system")
+# Whole words, compared with their accents so "Lớn" or "Các" stay allowed.
+BANNED_WORDS = {"lồn", "cặc", "buồi", "đụ", "địt", "đéo", "djt", "dcm", "dmm", "vcl", "vkl", "clm",
+                "fuck", "shit", "bitch", "cunt", "dick", "pussy", "nigga", "nigger"}
+BANNED_PARTS = ("fuck", "shit", "bitch", "cunt", "nigg", "ditme", "dcm", "vcl", "vkl")
+
+
+# Accents used in Vietnamese: grave, acute, circumflex, tilde, breve, hook, horn, dot below.
+VIETNAMESE_MARKS = set("̛̣̀́̂̃̆̉")
+
+
+def _allowed_char(ch: str) -> bool:
+    # Latin letters with Vietnamese accents, digits, space, _ and . (all in the game's pixel font).
+    if ch in " _.":
+        return True
+    base, *marks = unicodedata.normalize("NFD", ch)
+    return (base.isascii() and base.isalnum() or base in "đĐ") and all(m in VIETNAMESE_MARKS for m in marks)
+
+
+def normalize_name(raw: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", raw)).strip()
+
+
+def _plain(text: str) -> str:
+    # Lower case without accents: "Đức Anh" -> "duc anh".
+    text = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+
+
+def name_problem(name: str) -> str:
+    if not NAME_MIN <= len(name) <= NAME_MAX:
+        return "length"
+    if not all(_allowed_char(ch) for ch in name):
+        return "chars"
+    plain = _plain(name)
+    joined = re.sub(r"[ _.]", "", plain)
+    if joined.startswith(RESERVED) or any(word in joined for word in RESERVED[1:]):
+        return "reserved"
+    words = set(re.split(r"[ _.]+", name.casefold()))
+    if words & BANNED_WORDS or any(part in joined for part in BANNED_PARTS):
+        return "reserved"
+    return ""
+
+
+def name_key(name: str) -> str:
+    return name.casefold()
 
 
 # ---------- rate limit (in memory: one instance is enough for this game) ----------
@@ -106,11 +180,13 @@ def _order(board: str) -> str:
 
 
 def _ranked(board: str) -> str:
-    # Every row of the board with its place; ties go to whoever got there first.
+    # Every row of the board with its place and the player's chosen name, if any;
+    # ties go to whoever got there first.
     return f"""
-        SELECT player_id, score,
-               ROW_NUMBER() OVER (ORDER BY {_order(board)}, updated_at, player_id) AS rank
-        FROM leaderboard WHERE board = %s
+        SELECT l.player_id, l.score, p.name,
+               ROW_NUMBER() OVER (ORDER BY {_order(board)}, l.updated_at, l.player_id) AS rank
+        FROM leaderboard l LEFT JOIN players p USING (player_id)
+        WHERE l.board = %s
     """
 
 
@@ -154,15 +230,51 @@ def submit_score(run: ScoreSubmission, request: Request) -> ScoreReceipt:
 def get_leaderboard(board: Board, limit: Annotated[int, Query(ge=1, le=20)] = 5,
                     player_id: Annotated[Optional[str], Query(pattern=r"^[a-f0-9]{32}$")] = None) -> Leaderboard:
     with connect() as db:
-        rows = db.execute(f"SELECT player_id, score, rank FROM ({_ranked(board)}) r ORDER BY rank LIMIT %s",
+        rows = db.execute(f"SELECT player_id, score, name, rank FROM ({_ranked(board)}) r ORDER BY rank LIMIT %s",
                           (board, limit)).fetchall()
         mine = None
         if player_id:
-            mine = db.execute(f"SELECT player_id, score, rank FROM ({_ranked(board)}) r WHERE player_id = %s",
+            mine = db.execute(f"SELECT player_id, score, name, rank FROM ({_ranked(board)}) r WHERE player_id = %s",
                               (board, player_id)).fetchone()
 
     def entry(row) -> Entry:
-        return Entry(rank=row["rank"], name=_name(row["player_id"]), score=row["score"],
+        return Entry(rank=row["rank"], name=row["name"] or _name(row["player_id"]), score=row["score"],
                      me=row["player_id"] == player_id)
 
     return Leaderboard(entries=[entry(row) for row in rows], me=entry(mine) if mine else None)
+
+
+@app.get("/v1/names/check")
+def check_name(name: Annotated[str, Query(max_length=64)], request: Request,
+               player_id: Annotated[Optional[str], Query(pattern=r"^[a-f0-9]{32}$")] = None) -> NameCheck:
+    if not _allow("check:" + _client_address(request), NAME_CHECKS_PER_MINUTE):
+        raise HTTPException(429, "Too many checks, try again later")
+    name = normalize_name(name)
+    problem = name_problem(name)
+    if problem:
+        return NameCheck(available=False, reason=problem, name=name)
+    with connect() as db:
+        owner = db.execute("SELECT player_id FROM players WHERE name_key = %s", (name_key(name),)).fetchone()
+    taken = owner is not None and owner["player_id"] != player_id
+    return NameCheck(available=not taken, reason="taken" if taken else "", name=name)
+
+
+@app.put("/v1/players/name")
+def set_name(change: NameChange, request: Request) -> NameCheck:
+    if not _allow("rename:" + change.player_id, RENAMES_PER_MINUTE) or \
+            not _allow("rename-ip:" + _client_address(request), RENAMES_PER_MINUTE * 3):
+        raise HTTPException(429, "Too many name changes, try again later")
+    name = normalize_name(change.name)
+    problem = name_problem(name)
+    if problem:
+        raise HTTPException(422, problem)
+    try:
+        with connect() as db:
+            db.execute("""
+                INSERT INTO players (player_id, name, name_key) VALUES (%s, %s, %s)
+                ON CONFLICT (player_id) DO UPDATE
+                SET name = EXCLUDED.name, name_key = EXCLUDED.name_key, updated_at = now()
+            """, (change.player_id, name, name_key(name)))
+    except psycopg.errors.UniqueViolation as error:
+        raise HTTPException(409, "taken") from error
+    return NameCheck(available=True, name=name)
