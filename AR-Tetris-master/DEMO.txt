@@ -5,7 +5,7 @@ AR TETRIS — KỊCH BẢN DEMO
 Mở thư mục AR-Tetris-master bằng Unity 6000.5.8f1 với Android Build Support,
 SDK, NDK và OpenJDK. Chuyển Build Target sang Android rồi chọn
 AR Tetris > Build Demo APK. File nằm ở Builds/Android/ARTetris-Demo.apk.
-Gói com.group29.artetris.demo có thể cài cạnh bản ARTetris cũ.
+Gói com.artetris.game.demo có thể cài cạnh bản ARTetris thường.
 
 2. Docker trên máy tính
 

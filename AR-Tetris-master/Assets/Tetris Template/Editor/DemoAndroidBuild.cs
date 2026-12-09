@@ -22,7 +22,7 @@ public static class DemoAndroidBuild
         string originalName = PlayerSettings.productName;
         try
         {
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.group29.artetris.demo");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.artetris.game.demo");
             PlayerSettings.productName = "ARTetris Demo";
             EditorUserBuildSettings.buildAppBundle = false;
             string[] scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
