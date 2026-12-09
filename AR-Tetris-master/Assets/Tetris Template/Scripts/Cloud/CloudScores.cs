@@ -15,6 +15,8 @@ public static class CloudScores
     private const string UrlKey = "ARTetris.Cloud.Url";       // optional override, e.g. a local server
     private const string PlayerKey = "ARTetris.Cloud.Player";
     private const string PendingKey = "ARTetris.Cloud.Pending";
+    private const string NameKey = "ARTetris.Cloud.Name";
+    public const int NameMin = 3, NameMax = 16;
     private const string BestKey = "ARTetris.Cloud.Best.";
     private const string CacheKey = "ARTetris.Cloud.Cache.";
     private const int Timeout = 8;
@@ -22,6 +24,7 @@ public static class CloudScores
     private static readonly float[] RetrySeconds = { 30f, 60f, 120f, 300f };
 
     public enum Status { Idle, Sending, Sent, Offline }
+    public enum NameResult { Ok, Taken, TooShort, BadChars, NotAllowed, Offline, Busy }
 
     [Serializable] public class Entry { public int rank; public string name; public int score; public bool me; }
     [Serializable] public class Ranking { public Entry[] entries; public Entry me; public long time; }
@@ -29,6 +32,8 @@ public static class CloudScores
     [Serializable] private class PendingList { public List<Pending> items = new List<Pending>(); }
     [Serializable] private class Submission { public string board, player_id; public int score; }
     [Serializable] private class Receipt { public int best_score; public int rank; }
+    [Serializable] private class NameChange { public string player_id, name; }
+    [Serializable] private class NameCheck { public bool available; public string reason; public string name; }
 
     // Something changed for a board (status, cached ranking).
     public static event Action<string> Changed;
@@ -232,7 +237,109 @@ public static class CloudScores
         }
     }
 
-    public static string PlayerName => "Player-" + PlayerId.Substring(0, 6).ToUpperInvariant();
+    public static string DefaultName => "Player-" + PlayerId.Substring(0, 6).ToUpperInvariant();
+
+    // The name the player picked in Settings, or the generated one.
+    public static string PlayerName
+    {
+        get
+        {
+            string name = PlayerPrefs.GetString(NameKey, "");
+            return name.Length > 0 ? name : DefaultName;
+        }
+    }
+
+    // Raised when the player's name changes.
+    public static event Action NameChanged;
+
+    // ---------- player name ----------
+
+    // Trims and joins spaces; the server applies the same rules and has the last word.
+    public static string NormalizeName(string raw)
+    {
+        string name = (raw ?? "").Normalize(NormalizationForm.FormC);
+        return System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ").Trim();
+    }
+
+    // Checks that can be made without the server: length and characters.
+    public static NameResult LocalCheck(string name)
+    {
+        if (name.Length < NameMin || name.Length > NameMax)
+            return NameResult.TooShort;
+        foreach (char c in name)
+            if (!char.IsLetterOrDigit(c) && c != ' ' && c != '_' && c != '.')
+                return NameResult.BadChars;
+        return NameResult.Ok;
+    }
+
+    // Asks the server whether nobody else uses the name (and it is allowed).
+    public static void CheckName(string name, Action<NameResult> done)
+    {
+        Run(CheckingName(NormalizeName(name), done));
+    }
+
+    private static IEnumerator CheckingName(string name, Action<NameResult> done)
+    {
+        string query = "/v1/names/check?name=" + UnityWebRequest.EscapeURL(name) + "&player_id=" + PlayerId;
+        using var get = UnityWebRequest.Get(BaseUrl + query);
+        get.timeout = Timeout;
+        yield return get.SendWebRequest();
+        if (get.responseCode == 429)
+        {
+            done?.Invoke(NameResult.Busy);
+            yield break;
+        }
+        NameCheck check = get.result == UnityWebRequest.Result.Success ? Read<NameCheck>(get.downloadHandler.text) : null;
+        done?.Invoke(check == null ? NameResult.Offline : check.available ? NameResult.Ok : Problem(check.reason));
+    }
+
+    // Claims the name on the server and keeps it on the device.
+    public static void SetName(string name, Action<NameResult> done)
+    {
+        Run(SettingName(NormalizeName(name), done));
+    }
+
+    private static IEnumerator SettingName(string name, Action<NameResult> done)
+    {
+        var data = new NameChange { player_id = PlayerId, name = name };
+        using var put = new UnityWebRequest(BaseUrl + "/v1/players/name", UnityWebRequest.kHttpVerbPUT);
+        put.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(data)));
+        put.downloadHandler = new DownloadHandlerBuffer();
+        put.SetRequestHeader("Content-Type", "application/json");
+        put.timeout = Timeout;
+        yield return put.SendWebRequest();
+
+        NameResult result;
+        switch (put.responseCode)
+        {
+            case 200:
+                NameCheck saved = Read<NameCheck>(put.downloadHandler.text);
+                PlayerPrefs.SetString(NameKey, saved != null && !string.IsNullOrEmpty(saved.name) ? saved.name : name);
+                PlayerPrefs.Save();
+                result = NameResult.Ok;
+                break;
+            case 409: result = NameResult.Taken; break;
+            case 422: result = Problem(Read<ErrorDetail>(put.downloadHandler.text)?.detail); break;
+            case 429: result = NameResult.Busy; break;
+            default: result = NameResult.Offline; break;
+        }
+        if (result == NameResult.Ok)
+            NameChanged?.Invoke();
+        done?.Invoke(result);
+    }
+
+    [Serializable] private class ErrorDetail { public string detail; }
+
+    private static NameResult Problem(string reason)
+    {
+        switch (reason)
+        {
+            case "taken": return NameResult.Taken;
+            case "length": return NameResult.TooShort;
+            case "chars": return NameResult.BadChars;
+            default: return NameResult.NotAllowed;
+        }
+    }
 
     // The built-in server, or an override (plain http only to this machine, for testing).
     private static string BaseUrl
@@ -283,6 +390,7 @@ public static class CloudScores
                 PlayerPrefs.DeleteKey(CacheKey + style + board);
             }
         PlayerPrefs.DeleteKey(PendingKey);
+        PlayerPrefs.DeleteKey(NameKey);
         status.Clear();
         lastRank.Clear();
         failures = 0;

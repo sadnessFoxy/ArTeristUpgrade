@@ -26,7 +26,19 @@ Backend demo đã được triển khai. Dùng URL này trong app:
     https://leaderboard-production-116b9242.up.railway.app
 
 Kiểm tra kết nối: https://leaderboard-production-116b9242.up.railway.app/health
-Các bước dưới đây dùng khi cần dựng lại backend trên Railway.
+
+Cập nhật server sau khi sửa thư mục cloud (ví dụ bản có Đua 40, Xếp khối,
+hạng riêng và tên người chơi). Railway không tự lấy code từ GitHub, nên người
+giữ tài khoản Railway chạy lại trong thư mục AR-Tetris-master:
+
+    railway login
+    railway link
+    railway up ./cloud --path-as-root --service Leaderboard
+
+Database giữ nguyên điểm cũ, bảng mới được tạo khi server khởi động. Kiểm
+tra bản mới bằng /health và /docs (phải có /v1/names/check).
+
+Các bước dưới đây dùng khi cần dựng lại backend trên Railway từ đầu.
 
 a. Đăng nhập tại https://railway.com/new, chọn Empty Project và đặt tên
    AR Tetris Demo.
@@ -57,12 +69,22 @@ https://docs.railway.com/networking/domains/working-with-domains
 
 a. Mở ARTetris Demo, chọn Classic > Easy, điều khiển bằng cảm ứng,
    xóa một hàng để có điểm và chơi đến Game Over.
-b. Chọn Cloud leaderboard. Bản demo 1.1 đã có sẵn URL Railway ở bước 3.
-   Bấm Submit score rồi Refresh. Đối chiếu mã Player-xxxxxx trên màn hình
-   với dòng trong bảng xếp hạng. URL được lưu sau lần sử dụng đầu tiên.
-   Có thể mở /docs trên máy tính, gọi GET /v1/leaderboard với board=2d-easy
-   để thấy điểm thật từ điện thoại. Mỗi thiết bị giữ điểm tốt nhất trong
-   từng nhóm 2D/AR và độ khó. Sprint và Puzzle giữ thống kê riêng trong app.
+b. Bảng xếp hạng online. App đã có sẵn URL Railway ở bước 3, không cần nhập.
+   - Đặt tên: Cài đặt > dòng TÊN (mặc định Player-xxxxxx). Gõ tên mới, thẻ
+     báo ngay tên dùng được hay đã có người dùng, rồi bấm Lưu. Tên dài
+     3-16 ký tự, chữ có dấu tiếng Việt, số, dấu cách, _ hoặc .
+   - Điểm tự gửi: khi kết thúc ván với kỷ lục mới, màn Thua hiện dòng
+     "Hạng #N · Cổ điển Dễ >". Bấm vào để mở bảng của đúng chế độ đó.
+   - Bảng Xếp hạng (ô bục 1-2-3 ở thanh dưới menu): tab Cổ điển (Dễ /
+     Thường / Khó), Đua 40 (thời gian thấp xếp trên) và Xếp khối. Top 10,
+     dòng của mình được tô sáng, nếu ngoài top 10 thì hạng riêng hiện ở
+     cuối. Bảng 2D và AR tách riêng.
+   - Mất mạng: điểm vẫn tính trên máy, màn Thua ghi "Ngoại tuyến · sẽ gửi
+     khi có mạng". Khi có mạng lại, app tự gửi lúc về menu hoặc mở lại app
+     và hiện thông báo "Đã cập nhật xếp hạng: #N". Bảng xếp hạng vẫn xem
+     được bản lưu lần trước.
+   Để đối chiếu trên máy tính, mở /docs hoặc gọi
+   GET /v1/leaderboard?board=2d-easy&limit=10 và tìm tên vừa đặt.
 c. Từ Home, vào Chế độ AR và cấp quyền camera. Quét mặt bàn hoặc sàn có
    đủ ánh sáng và họa tiết. Hướng tâm màn hình vào vùng được tô sáng.
    Khi thấy “Đã ngắm đúng”, bấm Đặt bàn và chọn Dễ hoặc Thường.
@@ -91,7 +113,7 @@ Chuẩn bị ảnh hoặc video thể hiện đủ 5 phần:
   - 2D: chơi bằng cảm ứng, xóa hàng và cập nhật điểm.
   - AR + Deep learning: đặt bàn lên mặt phẳng thật và hiển thị AI risk.
   - Mobile: cài và mở APK trên điện thoại Android.
-  - Cloud I/O: Submit score và Refresh bảng xếp hạng trên Railway.
+  - Cloud I/O: đặt tên, chơi hết ván, điểm tự lên bảng Xếp hạng trên Railway.
   - Docker: docker compose ps hiện API và PostgreSQL đều healthy.
 
 Trước buổi demo, mở /health để kiểm tra Railway và chơi thử cả hai chế độ

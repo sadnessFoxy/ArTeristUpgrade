@@ -5,8 +5,9 @@ AR TETRIS DEMO 1.1 — HỒ SƠ NỘP BÀI
 1. Unity 2D. Chơi Cổ điển > Dễ, di chuyển và xoay khối bằng cảm ứng,
    xóa một hàng và chỉ vị trí điểm số.
 2. Mobile deployment. Giới thiệu APK Android ARM64 và máy thật dùng demo.
-3. Cloud I/O. Kết thúc ván, mở Cloud leaderboard, chọn Submit score và
-   Refresh. Mở endpoint leaderboard trên máy tính để đối chiếu kết quả:
+3. Cloud I/O. Đặt tên trong Cài đặt > TÊN. Kết thúc ván, điểm tự gửi và
+   màn Thua hiện "Hạng #N". Bấm vào để mở bảng Xếp hạng, tên vừa đặt được
+   tô sáng. Mở endpoint leaderboard trên máy tính để đối chiếu kết quả:
    https://leaderboard-production-116b9242.up.railway.app/v1/leaderboard?board=2d-easy&limit=5
 4. AR + deep learning. Mở Chế độ AR, ngắm mặt phẳng, bấm Đặt bàn rồi chọn
    độ khó. Cho thấy chỉ số AI · Rủi ro cập nhật sau mỗi khối được thả.
