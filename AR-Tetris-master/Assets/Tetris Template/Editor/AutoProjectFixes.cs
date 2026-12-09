@@ -55,6 +55,9 @@ public static class AutoProjectFixes
         if (!UIRedesign.IsNeonUINeeded() && UIRedesign.IsPuzzleModeNeeded())
             UIRedesign.RunPuzzleMode();
 
+        if (!UIRedesign.IsNeonUINeeded() && !UIRedesign.IsPuzzleModeNeeded() && UIRedesign.IsRankingUINeeded())
+            UIRedesign.RunRankingUI();
+
         // Last, because it may restart the editor.
         if (InputSystemSetup.IsNeeded())
             InputSystemSetup.Configure();

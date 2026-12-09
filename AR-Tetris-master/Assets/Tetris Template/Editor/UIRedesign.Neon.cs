@@ -243,7 +243,7 @@ public static partial class UIRedesign
         }
         material.SetTexture("_MainTex", font.material.GetTexture("_MainTex"));
         material.EnableKeyword("OUTLINE_ON");
-        material.SetFloat("_OutlineWidth", 0.22f);
+        material.SetFloat("_OutlineWidth", 0.12f); // VT323 strokes are thin: a wide outline eats them
         material.SetColor("_OutlineColor", new Color32(10, 4, 40, 255));
         material.EnableKeyword("UNDERLAY_ON");
         material.SetColor("_UnderlayColor", new Color(0.55f, 0.2f, 1f, 0.6f));

@@ -11,6 +11,8 @@ public class PopUp : MonoBehaviour
     public GameObject ARinfoPopUp;
     [Tooltip("Asks before leaving a game in progress.")]
     public GameObject quitConfirmPopUp;
+    [Tooltip("Online ranking (RankingMenu).")]
+    public GameObject rankingPopUp;
 
     public void ActivateGameOverPopUp() => Show(gameOverPopUp);
     public void ActivateSettingsPopUp() => Show(settingsPopUp);
@@ -19,6 +21,7 @@ public class PopUp : MonoBehaviour
     public void ActivateArcadePopUp() => Show(arcadePopUp);
     public void ARInfoButtonPopUp() => Show(ARinfoPopUp);
     public void ActivateQuitConfirmPopUp() => Show(quitConfirmPopUp);
+    public void ActivateRankingPopUp() => Show(rankingPopUp);
 
     public void DeactivatePlayerStatsPopUp() => Hide(playerStatsPopUp);
     public void DeactivateDifficultyPopUp() => Hide(difficultyPopUp);
