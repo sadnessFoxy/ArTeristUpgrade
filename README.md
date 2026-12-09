@@ -126,6 +126,4 @@ AR-Tetris-master/
 
 ## Ghi công
 
-Dự án phát triển tiếp từ đồ án môn COMP90018 *Mobile Computing Systems Programming* (Nhóm 29: Huaqing Yu, Yiming Zhang, Shining Song, Yue Deng, Huining Li). Bản gốc dùng Java Servlet và MySQL; phần backend đó đã được thay bằng FastAPI và PostgreSQL.
-
 Font VT323 của Peter Hull, phát hành theo giấy phép SIL Open Font License (`Assets/Tetris Template/Font/VT323-OFL.txt`).

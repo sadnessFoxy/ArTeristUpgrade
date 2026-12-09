@@ -35,7 +35,7 @@ public static class MobileSetup
     private static void ConfigureIOS()
     {
         PlayerSettings.iOS.cameraUsageDescription = CameraUsage;
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "com.group29.ARTetris");
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "com.artetris.game");
     }
 
     private static void EnableARLoaders()

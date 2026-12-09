@@ -12,7 +12,7 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
-  companyName: COMP90018 GROUP29
+  companyName: ARTetris
   productName: ARTetris
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
@@ -173,9 +173,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.1
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.group29.ARTetris
+    Android: com.artetris.game
     Standalone: unity.SkardGames.Tetris
-    iPhone: com.group29.ARTetris
+    iPhone: com.artetris.game
     tvOS: com.SkardGames.Tetris
   buildNumber:
     Standalone: 0
