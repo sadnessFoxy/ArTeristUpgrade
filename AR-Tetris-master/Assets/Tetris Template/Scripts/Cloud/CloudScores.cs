@@ -11,7 +11,7 @@ using UnityEngine.Networking;
 // The last ranking of each board is kept so it can be shown offline.
 public static class CloudScores
 {
-    public const string DefaultUrl = "https://leaderboard-production-116b9242.up.railway.app";
+    public const string DefaultUrl = "https://leaderboard-production-74887546.up.railway.app";
     private const string UrlKey = "ARTetris.Cloud.Url";       // optional override, e.g. a local server
     private const string PlayerKey = "ARTetris.Cloud.Player";
     private const string PendingKey = "ARTetris.Cloud.Pending";

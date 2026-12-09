@@ -23,9 +23,9 @@ Chỉ cần đổi ARTETRIS_DEMO_PORT nếu cổng 8765 đã được dùng.
 
 Backend demo đã được triển khai. Dùng URL này trong app:
 
-    https://leaderboard-production-116b9242.up.railway.app
+    https://leaderboard-production-74887546.up.railway.app
 
-Kiểm tra kết nối: https://leaderboard-production-116b9242.up.railway.app/health
+Kiểm tra kết nối: https://leaderboard-production-74887546.up.railway.app/health
 
 Cập nhật server sau khi sửa thư mục cloud (ví dụ bản có Đua 40, Xếp khối,
 hạng riêng và tên người chơi). Railway không tự lấy code từ GitHub, nên người
