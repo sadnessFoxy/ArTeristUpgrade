@@ -8,7 +8,7 @@ AR TETRIS DEMO 1.1 — HỒ SƠ NỘP BÀI
 3. Cloud I/O. Đặt tên trong Cài đặt > TÊN. Kết thúc ván, điểm tự gửi và
    màn Thua hiện "Hạng #N". Bấm vào để mở bảng Xếp hạng, tên vừa đặt được
    tô sáng. Mở endpoint leaderboard trên máy tính để đối chiếu kết quả:
-   https://leaderboard-production-116b9242.up.railway.app/v1/leaderboard?board=2d-easy&limit=5
+   https://leaderboard-production-74887546.up.railway.app/v1/leaderboard?board=2d-easy&limit=5
 4. AR + deep learning. Mở Chế độ AR, ngắm mặt phẳng, bấm Đặt bàn rồi chọn
    độ khó. Cho thấy chỉ số AI · Rủi ro cập nhật sau mỗi khối được thả.
    Trình bày mô hình MLP 20–24–12–1, đọc lưới 10 cột và ước lượng khả năng
