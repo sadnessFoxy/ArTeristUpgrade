@@ -1,5 +1,7 @@
+import hashlib
 import os
 import re
+import secrets
 import time
 import unicodedata
 from collections import defaultdict, deque
@@ -24,6 +26,12 @@ MIN_SPRINT_MS = 15_000          # 40 lines faster than this is not a real run
 SUBMITS_PER_MINUTE = 20         # per player, and 3x that per address
 NAME_CHECKS_PER_MINUTE = 60     # per address
 RENAMES_PER_MINUTE = 5          # per player
+RECOVERY_CODES_PER_MINUTE = 5   # per player
+RESTORES_PER_MINUTE = 10        # per address
+
+# Recovery codes: 12 letters/digits without look-alikes (no I, O, 0, 1), about 60 bits.
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 12
 
 
 def lower_is_better(board: str) -> bool:
@@ -58,10 +66,17 @@ async def lifespan(_app):
             CREATE INDEX IF NOT EXISTS leaderboard_rank
             ON leaderboard (board, score DESC, updated_at, player_id)
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS recovery (
+                player_id varchar(32) PRIMARY KEY,
+                code_hash char(64) NOT NULL UNIQUE,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )
+        """)
     yield
 
 
-app = FastAPI(title="AR Tetris Leaderboard", version="1.2", lifespan=lifespan)
+app = FastAPI(title="AR Tetris Leaderboard", version="1.3", lifespan=lifespan)
 
 
 class ScoreSubmission(BaseModel):
@@ -96,6 +111,29 @@ class NameCheck(BaseModel):
     available: bool
     reason: str = ""            # "", "length", "chars", "reserved", "taken"
     name: str = ""
+
+
+class RecoveryRequest(BaseModel):
+    player_id: PlayerId
+
+
+class RecoveryCode(BaseModel):
+    code: str                   # shown as XXXX-XXXX-XXXX
+
+
+class RestoreRequest(BaseModel):
+    code: Annotated[str, Field(max_length=32)]
+
+
+class BoardScore(BaseModel):
+    board: str
+    score: int
+
+
+class Restored(BaseModel):
+    player_id: str
+    name: Optional[str] = None  # None when the player never picked one
+    scores: list[BoardScore]
 
 
 # ---------- player names ----------
@@ -278,3 +316,53 @@ def set_name(change: NameChange, request: Request) -> NameCheck:
     except psycopg.errors.UniqueViolation as error:
         raise HTTPException(409, "taken") from error
     return NameCheck(available=True, name=name)
+
+
+# ---------- recovery codes ----------
+
+def _code_hash(code: str) -> str:
+    return hashlib.sha256(code.encode("ascii")).hexdigest()
+
+
+def clean_code(raw: str) -> str:
+    # Accepts any case, spaces and dashes: "abcd-efgh-jkmn" -> "ABCDEFGHJKMN".
+    return re.sub(r"[\s-]", "", raw).upper()
+
+
+def format_code(code: str) -> str:
+    return "-".join(code[i:i + 4] for i in range(0, len(code), 4))
+
+
+@app.post("/v1/players/recovery")
+def create_recovery_code(request_body: RecoveryRequest, request: Request) -> RecoveryCode:
+    # A new code replaces the old one, so a code that leaked can be retired.
+    player_id = request_body.player_id
+    if not _allow("recovery:" + player_id, RECOVERY_CODES_PER_MINUTE) or \
+            not _allow("recovery-ip:" + _client_address(request), RECOVERY_CODES_PER_MINUTE * 3):
+        raise HTTPException(429, "Too many codes, try again later")
+    code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+    with connect() as db:
+        db.execute("""
+            INSERT INTO recovery (player_id, code_hash) VALUES (%s, %s)
+            ON CONFLICT (player_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, created_at = now()
+        """, (player_id, _code_hash(code)))
+    return RecoveryCode(code=format_code(code))
+
+
+@app.post("/v1/players/restore")
+def restore_player(request_body: RestoreRequest, request: Request) -> Restored:
+    if not _allow("restore-ip:" + _client_address(request), RESTORES_PER_MINUTE):
+        raise HTTPException(429, "Too many tries, try again later")
+    code = clean_code(request_body.code)
+    if len(code) != CODE_LENGTH or any(ch not in CODE_ALPHABET for ch in code):
+        raise HTTPException(422, "format")
+    with connect() as db:
+        owner = db.execute("SELECT player_id FROM recovery WHERE code_hash = %s", (_code_hash(code),)).fetchone()
+        if owner is None:
+            raise HTTPException(404, "unknown")
+        player_id = owner["player_id"]
+        player = db.execute("SELECT name FROM players WHERE player_id = %s", (player_id,)).fetchone()
+        scores = db.execute("SELECT board, score FROM leaderboard WHERE player_id = %s ORDER BY board",
+                            (player_id,)).fetchall()
+    return Restored(player_id=player_id, name=player["name"] if player else None,
+                    scores=[BoardScore(board=row["board"], score=row["score"]) for row in scores])
