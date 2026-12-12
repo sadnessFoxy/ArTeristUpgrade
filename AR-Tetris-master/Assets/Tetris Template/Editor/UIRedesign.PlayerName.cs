@@ -98,7 +98,7 @@ public static partial class UIRedesign
     {
         RectTransform card = Child(popup, NameMarker);
         card.SetSiblingIndex(settings.GetSiblingIndex() + 1);
-        NeonCard(card, new Vector2(940f, 720f), NCyan);
+        NeonCard(card, new Vector2(940f, 840f), NCyan); // room for the recovery button
         NameMenu menu = Get<NameMenu>(card) ?? card.gameObject.AddComponent<NameMenu>();
         menu.settings = settings.gameObject;
 

@@ -76,8 +76,8 @@ Game có ba chế độ chơi, giao diện neon với font pixel VT323, song ng�
  Điện thoại Android (Unity)                          Railway
 ┌───────────────────────────────┐           ┌─────────────────────────┐
 │  Game 2D / AR (AR Foundation) │   HTTPS   │  FastAPI (Docker)       │
-│  CloudScores                  │ ────────► │  POST /v1/scores        │
-│   ├─ hàng chờ khi offline     │           │  GET  /v1/leaderboard   │
+│  CloudScores                  │ ────────► │  /v1/scores, /v1/names  │
+│   ├─ hàng chờ khi offline     │           │  /v1/players (khôi phục)│
 │   └─ bộ nhớ đệm xếp hạng      │ ◄──────── │          │              │
 │  BoardRiskModel (MLP trên máy)│   JSON    │          ▼              │
 └───────────────────────────────┘           │  PostgreSQL             │
@@ -102,6 +102,19 @@ curl http://127.0.0.1:8765/health
 ```
 
 Muốn deploy lên Railway thì xem [DEMO.txt](AR-Tetris-master/DEMO.txt).
+
+**Kiểm thử tự động**
+
+```bash
+# Server: cần một PostgreSQL có thể xoá dữ liệu
+docker run -d --rm -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:17
+cd AR-Tetris-master/cloud
+pip install -r requirements-dev.txt
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres pytest -q
+```
+
+GitHub Actions tự chạy bộ test server ở trên mỗi lần push có sửa thư mục `cloud/` (`.github/workflows/server-tests.yml`).
+Test của game nằm ở `Assets/Tetris Template/Editor/Tests`. Chạy trong Unity bằng **Window → General → Test Runner → EditMode → Run All**.
 
 **Huấn luyện lại mô hình AI**
 

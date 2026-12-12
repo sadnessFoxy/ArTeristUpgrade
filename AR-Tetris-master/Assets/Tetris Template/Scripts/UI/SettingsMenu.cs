@@ -74,8 +74,8 @@ public class SettingsMenu : MonoBehaviour
 
     public void TurnUpDownSound()
     {
-        bool turnOn = AudioListener.volume == 0f;
-        AudioListener.volume = turnOn ? 1f : 0f;
+        bool turnOn = !SoundSetting.Enabled;
+        SoundSetting.Enabled = turnOn;
         RefreshSound();
 
         if (turnOn)
@@ -90,7 +90,7 @@ public class SettingsMenu : MonoBehaviour
 
     private void RefreshSound()
     {
-        bool on = AudioListener.volume > 0f;
+        bool on = SoundSetting.Enabled;
 
         if (soundCross != null)
             soundCross.SetActive(!on);
