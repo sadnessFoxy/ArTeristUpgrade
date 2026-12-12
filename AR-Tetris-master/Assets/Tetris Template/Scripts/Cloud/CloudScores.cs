@@ -34,6 +34,15 @@ public static class CloudScores
     [Serializable] private class Receipt { public int best_score; public int rank; }
     [Serializable] private class NameChange { public string player_id, name; }
     [Serializable] private class NameCheck { public bool available; public string reason; public string name; }
+    [Serializable] private class RecoveryRequest { public string player_id; }
+    [Serializable] private class RecoveryCode { public string code; }
+    [Serializable] private class RestoreRequest { public string code; }
+    [Serializable] private class BoardScore { public string board; public int score; }
+    [Serializable] private class Restored { public string player_id; public string name; public BoardScore[] scores; }
+
+    public enum RestoreResult { Ok, Unknown, BadFormat, Offline, Busy }
+    public const int CodeLength = 12;
+    private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     // Something changed for a board (status, cached ranking).
     public static event Action<string> Changed;
@@ -330,6 +339,125 @@ public static class CloudScores
 
     [Serializable] private class ErrorDetail { public string detail; }
 
+    // ---------- recovery code ----------
+
+    // Upper case without spaces or dashes; the server accepts the same forms.
+    public static string CleanCode(string raw)
+    {
+        var sb = new StringBuilder();
+        foreach (char c in raw ?? "")
+            if (!char.IsWhiteSpace(c) && c != '-')
+                sb.Append(char.ToUpperInvariant(c));
+        return sb.ToString();
+    }
+
+    public static bool IsCodeWellFormed(string raw)
+    {
+        string code = CleanCode(raw);
+        if (code.Length != CodeLength)
+            return false;
+        foreach (char c in code)
+            if (CodeAlphabet.IndexOf(c) < 0)
+                return false;
+        return true;
+    }
+
+    // Asks the server for a new code (the old one stops working). Null when offline or busy.
+    public static void GetRecoveryCode(Action<string> done)
+    {
+        Run(GettingCode(done));
+    }
+
+    private static IEnumerator GettingCode(Action<string> done)
+    {
+        var data = new RecoveryRequest { player_id = PlayerId };
+        using var post = new UnityWebRequest(BaseUrl + "/v1/players/recovery", UnityWebRequest.kHttpVerbPOST);
+        post.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(data)));
+        post.downloadHandler = new DownloadHandlerBuffer();
+        post.SetRequestHeader("Content-Type", "application/json");
+        post.timeout = Timeout;
+        yield return post.SendWebRequest();
+        RecoveryCode code = post.responseCode == 200 ? Read<RecoveryCode>(post.downloadHandler.text) : null;
+        done?.Invoke(code?.code);
+    }
+
+    // Takes over the player behind the code: id, name and best scores come back to this device.
+    public static void Restore(string code, Action<RestoreResult> done)
+    {
+        if (!IsCodeWellFormed(code))
+        {
+            done?.Invoke(RestoreResult.BadFormat);
+            return;
+        }
+        Run(Restoring(CleanCode(code), done));
+    }
+
+    private static IEnumerator Restoring(string code, Action<RestoreResult> done)
+    {
+        var data = new RestoreRequest { code = code };
+        using var post = new UnityWebRequest(BaseUrl + "/v1/players/restore", UnityWebRequest.kHttpVerbPOST);
+        post.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(data)));
+        post.downloadHandler = new DownloadHandlerBuffer();
+        post.SetRequestHeader("Content-Type", "application/json");
+        post.timeout = Timeout;
+        yield return post.SendWebRequest();
+
+        switch (post.responseCode)
+        {
+            case 200:
+                Restored restored = Read<Restored>(post.downloadHandler.text);
+                if (restored == null || !Guid.TryParseExact(restored.player_id, "N", out _))
+                {
+                    done?.Invoke(RestoreResult.Offline);
+                    yield break;
+                }
+                Adopt(restored);
+                done?.Invoke(RestoreResult.Ok);
+                break;
+            case 404: done?.Invoke(RestoreResult.Unknown); break;
+            case 422: done?.Invoke(RestoreResult.BadFormat); break;
+            case 429: done?.Invoke(RestoreResult.Busy); break;
+            default: done?.Invoke(RestoreResult.Offline); break;
+        }
+    }
+
+    // Scores still queued on this device were played by the same person, so they stay queued
+    // and go out under the restored id. Each board keeps the better of the two bests.
+    private static void Adopt(Restored restored)
+    {
+        PlayerPrefs.SetString(PlayerKey, restored.player_id);
+        if (string.IsNullOrEmpty(restored.name))
+            PlayerPrefs.DeleteKey(NameKey);
+        else
+            PlayerPrefs.SetString(NameKey, restored.name);
+
+        foreach (BoardScore entry in restored.scores ?? new BoardScore[0])
+        {
+            int local = PlayerPrefs.GetInt(BestKey + entry.board, -1);
+            bool better = local < 0 || (LowerIsBetter(entry.board) ? entry.score < local : entry.score > local);
+            if (better)
+                PlayerPrefs.SetInt(BestKey + entry.board, entry.score);
+        }
+        foreach (string board in AllBoards)
+            PlayerPrefs.DeleteKey(CacheKey + board); // cached "me" rows belonged to the old id
+        PlayerPrefs.Save();
+        lastRank.Clear();
+        NameChanged?.Invoke();
+        foreach (string board in AllBoards)
+            Changed?.Invoke(board);
+        Flush();
+    }
+
+    private static IEnumerable<string> AllBoards
+    {
+        get
+        {
+            foreach (string style in new[] { "2d-", "ar-" })
+                foreach (string board in new[] { "easy", "normal", "hard", "sprint", "puzzle" })
+                    yield return style + board;
+        }
+    }
+
     private static NameResult Problem(string reason)
     {
         switch (reason)
@@ -383,12 +511,11 @@ public static class CloudScores
     // Forgets queued scores, bests and cached rankings (tests start clean with this).
     public static void ResetLocal()
     {
-        foreach (string board in new[] { "easy", "normal", "hard", "sprint", "puzzle" })
-            foreach (string style in new[] { "2d-", "ar-" })
-            {
-                PlayerPrefs.DeleteKey(BestKey + style + board);
-                PlayerPrefs.DeleteKey(CacheKey + style + board);
-            }
+        foreach (string board in AllBoards)
+        {
+            PlayerPrefs.DeleteKey(BestKey + board);
+            PlayerPrefs.DeleteKey(CacheKey + board);
+        }
         PlayerPrefs.DeleteKey(PendingKey);
         PlayerPrefs.DeleteKey(NameKey);
         status.Clear();
