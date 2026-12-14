@@ -30225,9 +30225,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1242557432}
-        m_TargetAssemblyTypeName: 
-        m_MethodName: OnClickRestartButton
+      - m_Target: {fileID: 1345668332}
+        m_TargetAssemblyTypeName: QuitGameButton, Assembly-CSharp
+        m_MethodName: OnClickQuitButton
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
