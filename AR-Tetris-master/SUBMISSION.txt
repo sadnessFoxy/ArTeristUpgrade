@@ -25,6 +25,6 @@ Các file dùng để minh chứng và tái tạo kết quả:
   ml/train_risk.py
   cloud/Dockerfile, cloud/app.py, compose.yaml
 
-Chỉ số 95,95% accuracy trong DEMO.txt được đo trên dữ liệu mô phỏng.
+Chỉ số 97,32% accuracy trong DEMO.txt được đo trên dữ liệu mô phỏng.
 Video nộp bài cần thể hiện đặt bàn AR trên mặt phẳng thật và luồng cập nhật
 điểm. Kiểm tra tên tập tin, thời lượng và định dạng video theo yêu cầu lớp.

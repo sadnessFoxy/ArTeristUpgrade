@@ -104,10 +104,15 @@ hai lưới kiểm tra. Build APK sẽ dừng nếu không tải được model 
 kết quả không nằm trong khoảng dự kiến.
 
 Huấn luyện lại bằng python ml/train_risk.py sau khi cài NumPy. Kết quả
-được ghi vào BoardRiskModel.json. Lần huấn luyện này dùng 37.631 bàn
-huấn luyện và 8.662 bàn kiểm tra từ các ván mô phỏng độc lập. Accuracy
-95,95%, recall lớp rủi ro 86,00%, specificity 98,03%. Các số này đo
-trên mô phỏng. Chỉ số trong game là ước lượng theo model của demo.
+được ghi vào BoardRiskModel.json. Ván mô phỏng theo đúng luật của game:
+thua khi khối mới không còn chỗ xuất hiện ở giữa, phía trên bàn. Nhãn của
+mỗi bàn là tỉ lệ người chơi mô phỏng bị thua trong 5 quân khi chơi tiếp từ
+bàn đó (8 lượt khi huấn luyện, 40 lượt khi kiểm tra). Lần huấn luyện này
+dùng 29.268 bàn huấn luyện và 6.726 bàn kiểm tra từ các ván độc lập, trong
+đó 20,52% là bàn rủi ro (từ một nửa số lượt trở lên bị thua). Accuracy
+97,32%, recall lớp rủi ro 95,51%, specificity 97,79%, sai lệch trung bình
+4 điểm phần trăm. Các số này đo trên mô phỏng, chưa đo với người chơi
+thật. Chỉ số trong game là ước lượng theo model của demo.
 
 Chuẩn bị ảnh hoặc video thể hiện đủ 5 phần:
   - 2D: chơi bằng cảm ứng, xóa hàng và cập nhật điểm.
