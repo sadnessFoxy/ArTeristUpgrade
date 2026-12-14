@@ -52,13 +52,10 @@ public static class DemoAndroidBuild
         float highRisk;
         try
         {
-            for (int x = 0; x < board.Length; x++)
-            {
-                int height = x == 9 ? 4 : 19;
-                for (int y = 0; y < height; y += 2)
+            // A tower of 12 rows under the place where shapes spawn: nearly lost in the game.
+            for (int x = 3; x <= 6; x++)
+                for (int y = 0; y < 12; y++)
                     board[x].row[y] = cell.transform;
-                board[x].row[height - 1] = cell.transform;
-            }
             highRisk = model.Predict(board);
         }
         finally

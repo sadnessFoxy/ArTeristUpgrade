@@ -182,7 +182,7 @@ public class GameRulesTests
     }
 
     [Test]
-    public void RiskIsLowOnAnEmptyBoardAndHighOnATallStack()
+    public void RiskIsLowOnALowBoardAndHighWhenTheSpawnIsNearlyBlocked()
     {
         BoardRiskModel model = BoardRiskModel.Load();
         var board = Enumerable.Range(0, 10).Select(_ => new Column()).ToArray();
@@ -191,13 +191,16 @@ public class GameRulesTests
         var cell = new GameObject("risk test cell");
         try
         {
-            for (int x = 0; x < board.Length; x++)
-            {
-                int height = x == 9 ? 4 : 19;
-                for (int y = 0; y < height; y += 2)
+            // Four rows with the last column open (full rows would clear) are still safe.
+            for (int x = 0; x < board.Length - 1; x++)
+                for (int y = 0; y < 4; y++)
                     board[x].row[y] = cell.transform;
-                board[x].row[height - 1] = cell.transform;
-            }
+            Assert.Less(model.Predict(board), 0.1f);
+
+            // Shapes spawn in columns 3..6 from row 14 up, so a tower of 12 there is nearly lost.
+            for (int x = 3; x <= 6; x++)
+                for (int y = 4; y < 12; y++)
+                    board[x].row[y] = cell.transform;
             Assert.Greater(model.Predict(board), 0.5f);
         }
         finally
